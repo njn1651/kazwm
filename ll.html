@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KA网络安全工具 - 高级版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+        
+        body {
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* 高级粒子背景 */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        /* 时间显示样式 */
+        .time-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 18px;
+            background: rgba(25, 25, 35, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .time-display .date {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 5px;
+        }
+        
+        .time-display .time {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(45deg, #00c3ff, #0072ff, #ff00cc, #ff9900);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: gradient 5s ease infinite;
+        }
+        
+        /* 登录页面样式 */
+        .login-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .login-box {
+            position: relative;
+            width: 400px;
+            padding: 40px;
+            background: rgba(25, 25, 35, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+        }
+        
+        /* 登录框边框动画 */
+        .login-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, 
+                rgba(0, 195, 255, 0.5), 
+                rgba(0, 114, 255, 0.5), 
+                rgba(255, 0, 204, 0.5), 
+                rgba(255, 153, 0, 0.5), 
+                transparent);
+            transform: rotate(0deg);
+            animation: rotateBorder 6s linear infinite;
+            z-index: -1;
+        }
+        
+        @keyframes rotateBorder {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .login-box::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            background: rgba(25, 25, 35, 0.9);
+            border-radius: 18px;
+            z-index: -1;
+        }
+        
+        .login-title {
+            font-size: 28px;
+            margin-bottom: 30px;
+            text-align: center;
+            background: linear-gradient(45deg, #00c3ff, #0072ff, #ff00cc, #ff9900);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: gradient 5s ease infinite;
+        }
+        
+        .login-form {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .form-group {
+            position: relative;
+            margin-bottom: 30px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s;
+        }
+        
+        .form-input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(0, 195, 255, 0.5);
+        }
+        
+        .form-label {
+            position: absolute;
+            left: 20px;
+            top: 15px;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            transition: all 0.3s;
+            pointer-events: none;
+        }
+        
+        .form-input:focus + .form-label,
+        .form-input:valid + .form-label {
+            top: -20px;
+            left: 10px;
+            font-size: 12px;
+            color: #00c3ff;
+            background: rgba(25, 25, 35, 0.9);
+            padding: 0 5px;
+        }
+        
+        /* 边框动画按钮样式 */
+        .btn-container {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .btn {
+            position: relative;
+            display: inline-block;
+            padding: 12px 24px;
+            background: transparent;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            overflow: hidden;
+            border: none;
+            transition: all 0.3s;
+        }
+
+        .btn::before, .btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .btn::before {
+            top: 0;
+            left: 0;
+            border-top-color: #00c3ff;
+            border-right-color: #00c3ff;
+            animation: borderBefore 2s linear infinite;
+        }
+
+        .btn::after {
+            bottom: 0;
+            right: 0;
+            border-bottom-color: #0072ff;
+            border-left-color: #0072ff;
+            animation: borderAfter 2s linear infinite;
+        }
+
+        @keyframes borderBefore {
+            0% {
+                width: 0;
+                height: 0;
+                border-top-color: #00c3ff;
+                border-right-color: transparent;
+            }
+            50% {
+                width: 100%;
+                height: 0;
+                border-top-color: #00c3ff;
+                border-right-color: #00c3ff;
+            }
+            100% {
+                width: 100%;
+                height: 100%;
+                border-top-color: #00c3ff;
+                border-right-color: #00c3ff;
+            }
+        }
+
+        @keyframes borderAfter {
+            0% {
+                width: 0;
+                height: 0;
+                border-bottom-color: transparent;
+                border-left-color: transparent;
+            }
+            50% {
+                width: 100%;
+                height: 0;
+                border-bottom-color: transparent;
+                border-left-color: #0072ff;
+            }
+            100% {
+                width: 100%;
+                height: 100%;
+                border-bottom-color: #0072ff;
+                border-left-color: #0072ff;
+            }
+        }
+
+        .btn:hover::before, .btn:hover::after {
+            border-color: #ff00cc;
+            animation: none;
+        }
+
+        .btn:hover {
+            color: #00c3ff;
+            text-shadow: 0 0 5px rgba(0, 195, 255, 0.5);
+        }
+
+        /* 动作按钮样式 */
+        .action-btn {
+            position: relative;
+            padding: 8px 15px;
+            background: transparent;
+            color: white;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+
+        .action-btn::before, .action-btn::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            border: 1px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .action-btn::before {
+            top: 0;
+            left: 0;
+            border-top-color: #00c3ff;
+            border-right-color: #00c3ff;
+        }
+
+        .action-btn::after {
+            bottom: 0;
+            right: 0;
+            border-bottom-color: #0072ff;
+            border-left-color: #0072ff;
+        }
+
+        .action-btn:hover::before, .action-btn:hover::after {
+            border-color: #ff00cc;
+        }
+
+        .action-btn:hover {
+            color: #00c3ff;
+        }
+
+        /* 背景粒子效果 */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.1), transparent),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.1), transparent),
+                radial-gradient(1px 1px at 90px 40px, rgba(255,255,255,0.1), transparent),
+                radial-gradient(1px 1px at 130px 80px, rgba(255,255,255,0.1), transparent),
+                radial-gradient(2px 2px at 160px 30px, rgba(255,255,255,0.1), transparent);
+            background-repeat: repeat;
+            background-size: 200px 100px;
+            animation: sparkle 20s linear infinite;
+            z-index: -2;
+        }
+
+        @keyframes sparkle {
+            from { transform: translateX(0); }
+            to { transform: translateX(200px); }
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 主容器样式 */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background: rgba(25, 25, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+            margin-top: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #00c3ff, #0072ff, #ff00cc, #ff9900);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: gradient 5s ease infinite;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .section-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #00c3ff;
+            border-bottom: 2px solid rgba(0, 195, 255, 0.3);
+            padding-bottom: 8px;
+        }
+
+        .network-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .network-item {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .network-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .network-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #00c3ff;
+        }
+
+        .network-status {
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .network-password {
+            font-size: 14px;
+            font-weight: bold;
+            color: #2ed573;
+            margin: 8px 0;
+            display: none;
+        }
+
+        .network-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .result-area {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+            font-family: monospace;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 13px;
+        }
+
+        .success {
+            color: #2ed573;
+        }
+
+        .error {
+            color: #ff4757;
+        }
+
+        .warning {
+            color: #ffa502;
+        }
+
+        .info {
+            color: #00c3ff;
+        }
+
+        .progress {
+            height: 5px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(45deg, #00c3ff, #0072ff);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+        }
+
+        /* 扫描效果 */
+        .scan-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                rgba(0, 195, 255, 0.1) 0%, 
+                rgba(0, 114, 255, 0.3) 50%, 
+                rgba(0, 195, 255, 0.1) 100%);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            animation: scan 2s ease-out;
+        }
+
+        @keyframes scan {
+            0% { 
+                opacity: 0;
+                transform: translateY(-100%);
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(100%);
+            }
+        }
+
+        /* 打字机效果 */
+        .typewriter {
+            overflow: hidden;
+            border-right: 0.15em solid #00c3ff;
+            white-space: nowrap;
+            margin: 0 auto;
+            letter-spacing: 0.15em;
+            animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+        }
+        
+        @keyframes typing {
+            from { width: 0 }
+            to { width: 100% }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent }
+            50% { border-color: #00c3ff }
+        }
+
+        /* 后台管理面板 */
+        .admin-panel {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 2000;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .admin-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .admin-title {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: linear-gradient(45deg, #ff00cc, #ff9900, #00c3ff, #0072ff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: gradient 5s ease infinite;
+        }
+
+        .admin-section {
+            background: rgba(25, 25, 35, 0.8);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .admin-section-title {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #ff00cc;
+            border-bottom: 2px solid rgba(255, 0, 204, 0.3);
+            padding-bottom: 8px;
+        }
+
+        .admin-btn {
+            background: linear-gradient(45deg, #ff00cc, #ff9900);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .admin-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 0, 204, 0.3);
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .admin-table th, .admin-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .admin-table th {
+            background: rgba(255, 0, 204, 0.2);
+            color: #ff00cc;
+        }
+
+        .admin-table tr:hover {
+            background: rgba(255, 0, 204, 0.1);
+        }
+
+        .admin-form-group {
+            margin-bottom: 15px;
+        }
+
+        .admin-form-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00c3ff;
+        }
+
+        .admin-form-input {
+            width: 100%;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            border-radius: 5px;
+            color: white;
+        }
+
+        .admin-form-input:focus {
+            outline: none;
+            box-shadow: 0 0 5px rgba(0, 195, 255, 0.5);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .login-box {
+                width: 90%;
+                padding: 30px;
+            }
+            
+            .container {
+                margin: 15px;
+                padding: 15px;
+            }
+            
+            .title {
+                font-size: 28px;
+            }
+            
+            .network-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+            
+            .time-display {
+                top: 10px;
+                right: 10px;
+                font-size: 14px;
+                padding: 8px 12px;
+            }
+            
+            .time-display .time {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 高级粒子背景 -->
+    <canvas id="particleCanvas"></canvas>
+    
+    <!-- 时间显示 -->
+    <div class="time-display">
+        <div class="date" id="currentDate">2025年9月21日 星期日</div>
+        <div class="time" id="currentTime">12:03:56</div>
+    </div>
+    
+    <!-- 登录页面 -->
+    <div class="login-container" id="loginContainer">
+        <div class="login-box">
+            <h2 class="login-title">KA网络安全工具</h2>
+            <form class="login-form" id="loginForm">
+                <div class="form-group">
+                    <input type="text" class="form-input" id="username" required>
+                    <label class="form-label" for="username">用户名</label>
+                </div>
+                <div class="form-group">
+                    <input type="password" class="form-input" id="password" required>
+                    <label class="form-label" for="password">密码</label>
+                </div>
+                <div class="btn-container">
+                    <button type="submit" class="btn">
+                        <span class="btn-text">登 录</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>扫描动画按钮</title>
+    <style>
+        /* 按钮容器样式 - 可根据需要调整 */
+        .btn-container {
+            display: inline-block;
+            margin: 20px;
+            position: relative;
+            /* 您可以在这里添加更多容器样式 */
+        }
+        
+        /* 主按钮样式 - 可自定义颜色、大小等 */
+        .scan-btn {
+            position: relative;
+            padding: 12px 30px;
+            font-size: 16px;
+            color: #fff;
+            background-color: #1e90ff;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            overflow: hidden;
+            z-index: 1;
+            transition: all 0.3s ease;
+            /* 您可以在这里修改按钮的基础样式 */
+        }
+        
+        /* 悬停效果 - 可自定义 */
+        .scan-btn:hover {
+            background-color: #0077cc;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 119, 204, 0.3);
+        }
+        
+        /* 扫描动画边框 */
+        .scan-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            border: 2px solid transparent;
+            border-radius: 4px;
+            animation: scan 3s linear infinite;
+            z-index: -1;
+        }
+        
+        /* 扫描动画关键帧 - 可调整动画速度和颜色 */
+        @keyframes scan {
+            0% {
+                border-top-color: #00ffff;
+                border-right-color: transparent;
+                border-bottom-color: transparent;
+                border-left-color: transparent;
+            }
+            25% {
+                border-top-color: transparent;
+                border-right-color: #00ffff;
+                border-bottom-color: transparent;
+                border-left-color: transparent;
+            }
+            50% {
+                border-top-color: transparent;
+                border-right-color: transparent;
+                border-bottom-color: #00ffff;
+                border-left-color: transparent;
+            }
+            75% {
+                border-top-color: transparent;
+                border-right-color: transparent;
+                border-bottom-color: transparent;
+                border-left-color: #00ffff;
+            }
+            100% {
+                border-top-color: #00ffff;
+                border-right-color: transparent;
+                border-bottom-color: transparent;
+                border-left-color: transparent;
+            }
+        }
+        
+        /* 点击效果 - 可自定义 */
+        .scan-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(0, 119, 204, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 按钮容器 - 您可以将其放在您代码的任何位置 -->
+    <div class="btn-container">
+        <button class="scan-btn" id="scanButton">ka</button>
+    </div>
+
+    <script>
+        // 按钮点击事件 - 可根据需要修改跳转逻辑
+        document.getElementById('scanButton').addEventListener('click', function() {
+            window.location.href = 'https://www.hackerdoor.com/category-1-7.html';
+        });
+        
+        // 以下是您可以扩展的功能区域
+        // 例如添加其他交互效果或修改现有行为
+        
+        /*
+         * 自定义区域开始
+         * 您可以在这里添加更多JavaScript功能
+         */
+        
+        // 示例：添加鼠标悬停时的额外效果
+        const btn = document.getElementById('scanButton');
+        btn.addEventListener('mouseenter', function() {
+            // 添加您想要的悬停效果
+        });
+        
+        btn.addEventListener('mouseleave', function() {
+            // 添加鼠标离开时的效果
+        });
+        
+        /*
+         * 自定义区域结束
+         */
+    </script>
+<button class="scan-btn" onclick="window.location.href='https://toolwa.com/'">91</button>
+
+<style>
+.scan-btn {
+    position: relative;
+    width: 200px;
+    height: 60px;
+    background: linear-gradient(45deg, #4a00e0, #8e2de2);
+    border: none;
+    border-radius: 30px;
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    cursor: pointer;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    z-index: 1;
+}
+
+.scan-btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 25px rgba(0, 0, 0, 0.3);
+}
+
+.scan-btn:active {
+    transform: translateY(0);
+}
+
+.scan-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.4),
+        transparent
+    );
+    transition: 0.5s;
+    z-index: -1;
+}
+
+.scan-btn:hover::before {
+    left: 100%;
+}
+</style>
+
+
+
+    <!-- 扫描效果 -->
+    <div class="scan-effect" id="scanEffect"></div>
+    
+    <!-- 主容器 -->
+    <div class="container" id="mainContainer">
+        <div class="header">
+            <h1 class="title" id="typing-title"></h1>
+            <p class="subtitle">高级网络扫描与安全分析工具</p>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">网络扫描</h2>
+            <p>扫描附件网络并发现可用WiFi网络</p>
+            <div class="btn-container">
+                <button class="btn" id="scanBtn">
+                    <span class="btn-text">开始扫描网络</span>
+                </button>
+            </div>
+            <div class="network-list" id="networkList">
+                <!-- 网络列表将在这里动态生成 -->
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2 class="section-title">密码破解</h2>
+            <p>选择破解方式并使用强制全部方法破解密码</p>
+            <div class="btn-container">
+                <button class="btn" id="crackBtn">
+                    <span class="btn-text">开始强制破解</span>
+                </button>
+            </div>
+            <div class="btn-container">
+                <button class="btn" id="stopBtn">
+                    <span class="btn-text">停止破解</span>
+                </button>
+            </div>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <div class="result-area" id="crackResult">
+                <div class="log-entry info">就绪：等待破解指令...</div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2025 KA网络安全工具 | 仅供教育目的</p>
+            <p>未经授权扫描和攻击网络是违法行为</p>
+        </div>
+        
+        <!-- 后台管理入口按钮 -->
+        <div class="btn-container" style="position: fixed; bottom: 20px; right: 20px;">
+            <button class="btn" id="adminBtn">
+                <span class="btn-text">后台管理</span>
+            </button>
+        </div>
+    </div>
+    
+    <!-- 后台管理面板 -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <h1 class="admin-title">KA网络安全工具 - 后台管理系统</h1>
+            <p>高级网络安全管理与控制中心</p>
+        </div>
+        
+        <div class="admin-section">
+            <h2 class="admin-section-title">用户管理</h2>
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>用户名</th>
+                        <th>密码</th>
+                        <th>权限</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="userTable">
+                    <tr>
+                        <td>admin</td>
+                        <td>********</td>
+                        <td>超级管理员</td>
+                        <td>
+                            <button class="admin-btn">编辑</button>
+                            <button class="admin-btn">删除</button>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>158999505149</td>
+                        <td>mm15899505149</td>
+                        <td>管理员</td>
+                        <td>
+                            <button class="admin-btn">编辑</button>
+                            <button class="admin-btn">删除</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3 style="margin-top: 20px; color: #00c3ff;">添加新用户</h3>
+            <div class="admin-form-group">
+                <label class="admin-form-label">用户名</label>
+                <input type="text" class="admin-form-input" id="newUsername">
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-form-label">密码</label>
+                <input type="password" class="admin-form-input" id="newPassword">
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-form-label">权限</label>
+                <select class="admin-form-input" id="newRole">
+                    <option value="user">普通用户</option>
+                    <option value="admin">管理员</option>
+                    <option value="superadmin">超级管理员</option>
+                </select>
+            </div>
+            <button class="admin-btn" id="addUserBtn">添加用户</button>
+        </div>
+        
+        <div class="admin-section">
+            <h2 class="admin-section-title">系统设置</h2>
+            <div class="admin-form-group">
+                <label class="admin-form-label">系统名称</label>
+                <input type="text" class="admin-form-input" value="KA网络安全工具">
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-form-label">系统主题</label>
+                <select class="admin-form-input">
+                    <option>科技蓝</option>
+                    <option>黑客绿</option>
+                    <option>暗黑红</option>
+                </select>
+            </div>
+            <div class="admin-form-group">
+                <label class="admin-form-label">日志保留天数</label>
+                <input type="number" class="admin-form-input" value="30">
+            </div>
+            <button class="admin-btn">保存设置</button>
+        </div>
+        
+        <div class="admin-section">
+            <h2 class="admin-section-title">系统信息</h2>
+            <div style="margin-bottom: 15px;">
+                <strong>版本号：</strong> v2.5.1
+            </div>
+            <div style="margin-bottom: 15px;">
+                <strong>最后更新时间：</strong> 2025-09-20
+            </div>
+            <div style="margin-bottom: 15px;">
+                <strong>系统状态：</strong> <span style="color: #2ed573;">运行正常</span>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <strong>内存使用：</strong> 45%
+            </div>
+            <div style="margin-bottom: 15px;">
+                <strong>CPU使用：</strong> 32%
+            </div>
+            <button class="admin-btn" id="refreshStatsBtn">刷新状态</button>
+            <button class="admin-btn" id="restartSystemBtn">重启系统</button>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <button class="admin-btn" id="exitAdminBtn">退出后台管理</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 粒子背景代码 ====================
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 设置canvas尺寸为窗口大小
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        // 粒子数组
+        const particles = [];
+        // 流星数组
+        const meteors = [];
+        
+        // 鼠标位置
+        const mouse = {
+            x: null,
+            y: null,
+            radius: 150
+        };
+        
+        // 监听鼠标移动
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+        });
+        
+        // 当鼠标离开窗口时
+        window.addEventListener('mouseout', () => {
+            mouse.x = undefined;
+            mouse.y = undefined;
+        });
+        
+        // 粒子类
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1; // 缩小粒子大小
+                this.speedX = Math.random() * 2 - 1; // 降低速度
+                this.speedY = Math.random() * 2 - 1;
+                this.color = this.getRandomColor();
+                this.hue = Math.floor(Math.random() * 360);
+                this.colorChangeSpeed = Math.random() * 1 + 0.5; // 减慢颜色变化速度
+            }
+            
+            getRandomColor() {
+                const hue = Math.floor(Math.random() * 360);
+                const saturation = 70 + Math.random() * 30;
+                const lightness = 50 + Math.random() * 30;
+                return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+            }
+            
+            update() {
+                if (mouse.x !== undefined && mouse.y !== undefined) {
+                    const dx = mouse.x - this.x;
+                    const dy = mouse.y - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mouse.radius) {
+                        this.speedX = dx * 0.03; // 降低鼠标影响
+                        this.speedY = dy * 0.03;
+                    }
+                }
+                
+                if (this.x < 0 || this.x > canvas.width) {
+                    this.speedX = -this.speedX;
+                }
+                if (this.y < 0 || this.y > canvas.height) {
+                    this.speedY = -this.speedY;
+                }
+                
+                this.speedX += (Math.random() - 0.5) * 0.2; // 降低随机性
+                this.speedY += (Math.random() - 0.5) * 0.2;
+                
+                const maxSpeed = 3; // 降低最大速度
+                if (Math.abs(this.speedX) > maxSpeed) this.speedX = maxSpeed * Math.sign(this.speedX);
+                if (Math.abs(this.speedY) > maxSpeed) this.speedY = maxSpeed * Math.sign(this.speedY);
+                
+                this.x += this.speedX;
+                this.y += this.speedY;
+                
+                this.hue = (this.hue + this.colorChangeSpeed) % 360;
+                const saturation = 70 + Math.sin(Date.now() * 0.001) * 10;
+                const lightness = 50 + Math.cos(Date.now() * 0.0005) * 15;
+                this.color = `hsl(${this.hue}, ${saturation}%, ${lightness}%)`;
+            }
+            
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 2, 0, Math.PI * 2); // 缩小光晕
+                ctx.fillStyle = this.color.replace(')', ', 0.2)').replace('hsl', 'hsla');
+                ctx.fill();
+            }
+        }
+        
+        // 流星类
+        class Meteor {
+            constructor() {
+                this.reset();
+            }
+            
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = -20;
+                this.speedX = -2 - Math.random() * 3; // 降低速度
+                this.speedY = 2 + Math.random() * 3;
+                this.size = Math.random() * 1 + 0.5; // 缩小大小
+                this.alpha = 1;
+                this.color = '#FFFFFF';
+                this.length = 60 + Math.random() * 90; // 缩短长度
+                this.hue = Math.floor(Math.random() * 360);
+            }
+            
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= 0.003; // 减慢消失速度
+                
+                this.hue = (this.hue + 0.5) % 360; // 减慢颜色变化
+                this.color = `hsl(${this.hue}, 100%, 80%)`;
+                
+                if (this.alpha <= 0 || this.y > canvas.height || this.x < -20) {
+                    this.reset();
+                }
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                const gradient = ctx.createLinearGradient(this.x, this.y, this.x - this.length * 0.7, this.y + this.length * 0.7);
+                gradient.addColorStop(0, this.color);
+                gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = this.size;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x - this.length, this.y + this.length);
+                ctx.stroke();
+                
+                ctx.restore();
+            }
+        }
+        
+        // 初始化粒子
+        function initParticles() {
+            for (let i = 0; i < 80; i++) { // 减少粒子数量
+                particles.push(new Particle());
+            }
+        }
+        
+        // 初始化流星
+        function initMeteors() {
+            for (let i = 0; i < 5; i++) { // 减少流星数量
+                meteors.push(new Meteor());
+            }
+        }
+        
+        // 动画循环
+        function animateParticles() {
+            ctx.fillStyle = 'rgba(10, 10, 26, 0.1)'; // 调整背景透明度
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].update();
+                particles[i].draw();
+                
+                for (let j = i; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < 100) { // 减少连线距离
+                        ctx.beginPath();
+                        ctx.strokeStyle = particles[i].color.replace(')', ', 0.1)').replace('hsl', 'hsla');
+                        ctx.lineWidth = 0.2; // 减小线宽
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            
+            for (let i = 0; i < meteors.length; i++) {
+                meteors[i].update();
+                meteors[i].draw();
+            }
+            
+            requestAnimationFrame(animateParticles);
+        }
+        
+        // 窗口大小调整
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // 初始化并开始粒子动画
+        initParticles();
+        initMeteors();
+        animateParticles();
+        
+        // ==================== 主应用代码 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            const loginContainer = document.getElementById('loginContainer');
+            const loginForm = document.getElementById('loginForm');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const scanEffect = document.getElementById('scanEffect');
+            const mainContainer = document.getElementById('mainContainer');
+            const adminPanel = document.getElementById('adminPanel');
+            const adminBtn = document.getElementById('adminBtn');
+            const exitAdminBtn = document.getElementById('exitAdminBtn');
+            
+            const currentDate = document.getElementById('currentDate');
+            const currentTime = document.getElementById('currentTime');
+            
+            const typingTitle = document.getElementById('typing-title');
+            const scanBtn = document.getElementById('scanBtn');
+            const networkList = document.getElementById('networkList');
+            const crackBtn = document.getElementById('crackBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const crackResult = document.getElementById('crackResult');
+            const progressBar = document.getElementById('progressBar');
+            
+            let networks = [];
+            let isScanning = false;
+            let isCracking = false;
+            let crackInterval = null;
+            let progress = 0;
+            
+            // 更新时间显示
+            function updateTime() {
+                const now = new Date();
+                
+                // 格式化日期
+                const year = now.getFullYear();
+                const month = now.getMonth() + 1;
+                const day = now.getDate();
+                const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+                const weekday = weekdays[now.getDay()];
+                
+                // 格式化时间
+                const hours = String(now.getHours()).padStart(2, '0');
+                const minutes = String(now.getMinutes()).padStart(2, '0');
+                const seconds = String(now.getSeconds()).padStart(2, '0');
+                
+                currentDate.textContent = `${year}年${month}月${day}日 ${weekday}`;
+                currentTime.textContent = `${hours}:${minutes}:${seconds}`;
+            }
+            
+            // 启动时间更新
+            updateTime();
+            setInterval(updateTime, 1000);
+            
+            // 打字机效果
+            function typeWriter(text, element, speed = 100) {
+                let i = 0;
+                element.innerHTML = '';
+                
+                function type() {
+                    if (i < text.length) {
+                        element.innerHTML += text.charAt(i);
+                        i++;
+                        setTimeout(type, speed);
+                    } else {
+                        element.classList.add('typewriter');
+                    }
+                }
+                
+                type();
+            }
+            
+            // 添加日志条目
+            function addLogEntry(message, type, element) {
+                const logEntry = document.createElement('div');
+                logEntry.classList.add('log-entry', type);
+                
+                const now = new Date();
+                const timestamp = now.toLocaleTimeString();
+                
+                logEntry.innerHTML = `[${timestamp}] ${message}`;
+                element.appendChild(logEntry);
+                
+                element.scrollTop = element.scrollHeight;
+            }
+            
+            // 模拟网络扫描
+            function startNetworkScan() {
+                if (isScanning) return;
+                
+                isScanning = true;
+                scanBtn.disabled = true;
+                networkList.innerHTML = '';
+                
+                addLogEntry('开始扫描附件网络...', 'info', crackResult);
+                
+                setTimeout(() => {
+                    networks = [
+                        { name: 'Home-WiFi', strength: 90, encrypted: true },
+                        { name: 'Office-Network', strength: 75, encrypted: true },
+                        { name: 'Cafe-Free-WiFi', strength: 60, encrypted: false },
+                        { name: 'TP-Link_2.4G', strength: 80, encrypted: true },
+                        { name: 'HUAWEI-5G', strength: 85, encrypted: true },
+                        { name: 'Xiaomi_WiFi', strength: 70, encrypted: true }
+                    ];
+                    
+                    renderNetworks();
+                    
+                    addLogEntry('网络扫描完成! 发现 ' + networks.length + ' 个网络。', 'success', crackResult);
+                    isScanning = false;
+                    scanBtn.disabled = false;
+                }, 2000);
+            }
+            
+            // 渲染网络列表
+            function renderNetworks() {
+                networkList.innerHTML = '';
+                
+                networks.forEach((network, index) => {
+                    const networkItem = document.createElement('div');
+                    networkItem.classList.add('network-item');
+                    networkItem.dataset.index = index;
+                    
+                    networkItem.innerHTML = `
+                        <div class="network-name">${network.name}</div>
+                        <div class="network-status">信号强度: ${network.strength}% | ${network.encrypted ? '已加密' : '未加密'}</div>
+                        <div class="network-password" id="password-${index}"></div>
+                        <div class="network-actions">
+                            <button class="action-btn" onclick="connectToNetwork(${index})">连接</button>
+                            <button class="action-btn" onclick="openNetworkSettings(${index})">打开设置</button>
+                        </div>
+                    `;
+                    
+                    networkList.appendChild(networkItem);
+                });
+            }
+            
+            // 模拟密码破解
+            function startPasswordCrack() {
+                if (isCracking || networks.length === 0) return;
+                
+                isCracking = true;
+                crackBtn.disabled = true;
+                crackResult.innerHTML = '';
+                progress = 0;
+                progressBar.style.width = '0%';
+                
+                addLogEntry('开始强制破解所有网络密码...', 'info', crackResult);
+                
+                crackInterval = setInterval(() => {
+                    progress += Math.random() * 2; // 减慢进度增加速度
+                    if (progress > 100) progress = 100;
+                    
+                    progressBar.style.width = `${progress}%`;
+                    
+                    if (Math.random() > 0.8) { // 减少日志频率
+                        const randomNetwork = networks[Math.floor(Math.random() * networks.length)];
+                        addLogEntry(`尝试破解网络: ${randomNetwork.name}`, 'warning', crackResult);
+                    }
+                    
+                    if (progress >= 100) {
+                        clearInterval(crackInterval);
+                        
+                        networks.forEach((network, index) => {
+                            if (network.encrypted) {
+                                const passwords = ['12345678', 'password', 'qwertyui', 'admin123', 'welcome1', 'letmein'];
+                                network.password = passwords[Math.floor(Math.random() * passwords.length)];
+                                
+                                const passwordElement = document.getElementById(`password-${index}`);
+                                if (passwordElement) {
+                                    passwordElement.textContent = `密码: ${network.password}`;
+                                    passwordElement.style.display = 'block';
+                                }
+                            }
+                        });
+                        
+                        addLogEntry('所有网络密码破解完成!', 'success', crackResult);
+                        isCracking = false;
+                        crackBtn.disabled = false;
+                        
+                        setTimeout(() => {
+                            alert('破解完成！所有网络密码已找到。');
+                        }, 500);
+                    }
+                }, 150); // 增加间隔时间
+            }
+            
+            // 停止密码破解
+            function stopPasswordCrack() {
+                if (isCracking) {
+                    clearInterval(crackInterval);
+                    addLogEntry('密码破解已停止。进度: ' + Math.round(progress) + '%', 'error', crackResult);
+                    isCracking = false;
+                    crackBtn.disabled = false;
+                }
+            }
+            
+            // 连接到网络
+            function connectToNetwork(index) {
+                const network = networks[index];
+                if (network.password) {
+                    addLogEntry(`正在连接到 ${network.name}，使用密码: ${network.password}`, 'success', crackResult);
+                    alert(`正在连接到 ${network.name}`);
+                } else {
+                    addLogEntry(`无法连接 ${network.name}：密码未知`, 'error', crackResult);
+                    alert(`无法连接 ${network.name}：需要密码`);
+                }
+            }
+            
+            // 打开网络设置
+            function openNetworkSettings(index) {
+                const network = networks[index];
+                addLogEntry(`打开 ${network.name} 的网络设置`, 'info', crackResult);
+                alert(`打开 ${network.name} 的网络设置`);
+            }
+            
+            // 登录功能
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const username = usernameInput.value.trim();
+                const password = passwordInput.value.trim();
+                
+                if ((username === '15899505149' && password === 'ka15899505149') || 
+                    (username === '158999505149' && password === 'mm15899505149')) {
+                    scanEffect.style.display = 'block';
+                    scanEffect.style.animation = 'scan 2s ease-out';
+                    
+                    setTimeout(() => {
+                        loginContainer.style.display = 'none';
+                        mainContainer.style.display = 'block';
+                        initMainPage();
+                    }, 2000);
+                    
+                    setTimeout(() => {
+                        scanEffect.style.display = 'none';
+                    }, 2500);
+                } else {
+                    alert('用户名或密码错误！');
+                }
+            });
+            
+            // 后台管理按钮点击事件
+            adminBtn.addEventListener('click', function() {
+                adminPanel.style.display = 'block';
+                mainContainer.style.display = 'none';
+            });
+            
+            // 退出后台管理按钮点击事件
+            exitAdminBtn.addEventListener('click', function() {
+                adminPanel.style.display = 'none';
+                mainContainer.style.display = 'block';
+            });
+            
+            // 初始化主页面
+            function initMainPage() {
+                typeWriter("欢迎使用KA网络安全工具", typingTitle, 120);
+                
+                scanBtn.addEventListener('click', startNetworkScan);
+                crackBtn.addEventListener('click', startPasswordCrack);
+                stopBtn.addEventListener('click', stopPasswordCrack);
+                
+                window.connectToNetwork = connectToNetwork;
+                window.openNetworkSettings = openNetworkSettings;
+            }
+        });
+    </script>
+</body>
+</html>
